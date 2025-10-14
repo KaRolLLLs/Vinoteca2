@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login / Registro</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f9f5f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      padding: 1rem;
+    }
+    .container {
+      background: white;
+      padding: 2rem;
+      border-radius: 1rem;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      width: 360px;
+    }
+    h2 {
+      color: #a4743f;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+    }
+    label {
+      margin: 0.5rem 0 0.2rem;
+      color: #6b5e44;
+      font-weight: bold;
+    }
+    input {
+      padding: 0.5rem;
+      border-radius: 0.5rem;
+      border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    button {
+      margin-top: 1.5rem;
+      background: #a4743f;
+      color: white;
+      border: none;
+      border-radius: 0.7rem;
+      padding: 0.75rem;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+    button:hover {
+      background: #8c6031;
+    }
+    .toggle-link {
+      text-align: center;
+      margin-top: 1rem;
+      color: #a4743f;
+      cursor: pointer;
+      text-decoration: underline;
+      user-select: none;
+    }
+    .error-msg {
+      color: red;
+      margin-top: 0.5rem;
+      text-align: center;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="login-container">
+  <h2>Iniciar Sesión</h2>
+  <form id="login-form">
+    <label for="name-login">Nombre</label>
+    <input type="text" id="name-login" required placeholder="Tu nombre" />
+
+    <label for="email-login">Correo electrónico</label>
+    <input type="email" id="email-login" required placeholder="usuario@ejemplo.com" />
+    
+    <label for="password-login">Contraseña</label>
+    <input type="password" id="password-login" required placeholder="********" />
+    
+    <button type="submit">Ingresar</button>
+    <div class="error-msg" id="login-error"></div>
+  </form>
+  <div class="toggle-link" id="show-register">¿No tienes cuenta? Regístrate</div>
+</div>
+
+<div class="container" id="register-container" style="display:none;">
+  <h2>Crear Cuenta</h2>
+  <form id="register-form">
+    <label for="name-register">Nombre</label>
+    <input type="text" id="name-register" required placeholder="Tu nombre" />
+
+    <label for="email-register">Correo electrónico</label>
+    <input type="email" id="email-register" required placeholder="usuario@ejemplo.com" />
+
+    <label for="password-register">Contraseña</label>
+    <input type="password" id="password-register" required placeholder="********" />
+
+    <label for="password-confirm-register">Confirmar contraseña</label>
+    <input type="password" id="password-confirm-register" required placeholder="********" />
+
+    <button type="submit">Registrar</button>
+    <div class="error-msg" id="register-error"></div>
+  </form>
+  <div class="toggle-link" id="show-login">¿Ya tienes cuenta? Inicia sesión</div>
+</div>
+
+<script>
+  const loginContainer = document.getElementById('login-container');
+  const registerContainer = document.getElementById('register-container');
+  const showRegister = document.getElementById('show-register');
+  const showLogin = document.getElementById('show-login');
+  const loginForm = document.getElementById('login-form');
+  const registerForm = document.getElementById('register-form');
+  const loginError = document.getElementById('login-error');
+  const registerError = document.getElementById('register-error');
+
+  // Toggle forms
+  showRegister.addEventListener('click', () => {
+    loginContainer.style.display = 'none';
+    registerContainer.style.display = 'block';
+    loginError.textContent = '';
+    registerError.textContent = '';
+  });
+  showLogin.addEventListener('click', () => {
+    registerContainer.style.display = 'none';
+    loginContainer.style.display = 'block';
+    loginError.textContent = '';
+    registerError.textContent = '';
+  });
+
+  const API_URL = 'http://localhost:8000/api/usuarios-jwt';
+
+  // Register
+  registerForm.addEventListener('submit', e => {
+    e.preventDefault();
+    registerError.textContent = '';
+
+    const name = document.getElementById('name-register').value.trim();
+    const email = document.getElementById('email-register').value.trim();
+    const password = document.getElementById('password-register').value;
+    const password_confirmation = document.getElementById('password-confirm-register').value;
+
+    if (password !== password_confirmation) {
+      registerError.textContent = 'Las contraseñas no coinciden.';
+      return;
+    }
+
+    fetch(`${API_URL}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        alert('Registro exitoso, por favor inicia sesión');
+        registerContainer.style.display = 'none';
+        loginContainer.style.display = 'block';
+      } else if(data.errors) {
+        registerError.textContent = Object.values(data.errors).flat().join(' ');
+      } else if(data.message) {
+        registerError.textContent = data.message;
+      }
+    })
+    .catch(() => {
+      registerError.textContent = 'Error al conectar con el servidor.';
+    });
+  });
+
+  // Login (se envían los 3 campos, aunque el backend solo usa email y password para validar)
+  loginForm.addEventListener('submit', e => {
+    e.preventDefault();
+    loginError.textContent = '';
+
+    const name = document.getElementById('name-login').value.trim();
+    const email = document.getElementById('email-login').value.trim();
+    const password = document.getElementById('password-login').value;
+
+    fetch(`${API_URL}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.status === 'success') {
+        localStorage.setItem('token', data.token);
+        window.location.href = 'index.html';
+      } else if (data.message) {
+        loginError.textContent = data.message;
+      }
+    })
+    .catch(() => {
+      loginError.textContent = 'Error al conectar con el servidor.';
+    });
+  });
+</script>
+
+</body>
+</html>
